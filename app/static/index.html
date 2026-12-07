@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FishTrack · 观赏鱼识别与游动距离跟踪</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">🐟</span>
+    <div>
+      <h1>FishTrack</h1>
+      <p>观赏鱼识别 · 编号 · 游动距离持续跟踪</p>
+    </div>
+  </div>
+  <div class="top-status">
+    <span id="statusDot" class="dot"></span>
+    <span id="statusText">未启动</span>
+    <span class="sep"></span>
+    <span id="fpsText">FPS --</span>
+    <span class="sep"></span>
+    <span id="timeText">--:--:--</span>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ------------------------------- left: video ------------------------------ -->
+  <section class="video-card">
+    <div class="card-head">
+      <h2>实时画面</h2>
+      <div class="head-actions">
+        <span id="sourceTag" class="tag">未连接视频源</span>
+        <button id="snapshotBtn" class="btn ghost small" title="保存当前帧">📷 截图</button>
+      </div>
+    </div>
+
+    <div id="stage" class="stage">
+      <img id="video" src="/video/feed" alt="视频流">
+      <canvas id="calCanvas"></canvas>
+      <div id="stagePlaceholder" class="placeholder">
+        <div class="placeholder-icon">📹</div>
+        <p>尚未启动视频源</p>
+        <span>在右侧选择摄像头，或点击「演示模式」体验完整流程</span>
+      </div>
+      <div id="calHint" class="cal-hint hidden">
+        <strong>标定模式</strong>：依次点击水族箱平面的 <b>左上 → 右上 → 右下 → 左下</b> 四角
+      </div>
+    </div>
+
+    <div class="legend-bar">
+      <span><i class="legend-dot" style="background:#4bc9fb"></i>检测框与编号</span>
+      <span><i class="legend-line"></i>游动轨迹</span>
+      <span><i class="legend-dot yellow"></i>标定区域</span>
+      <span class="grow"></span>
+      <span id="frameInfo">帧 0</span>
+    </div>
+  </section>
+
+  <!-- ------------------------------ right: sidebar ---------------------------- -->
+  <aside class="side">
+    <!-- source -->
+    <section class="card">
+      <div class="card-head"><h2>视频源</h2><span class="hint">摄像头 / RTSP / 视频文件</span></div>
+      <div class="card-body">
+        <label>选择摄像头</label>
+        <div class="row">
+          <select id="cameraSelect"><option value="">扫描中…</option></select>
+          <button id="refreshCameras" class="btn ghost" title="重新扫描">🔄</button>
+        </div>
+        <label>或输入地址 / 文件路径</label>
+        <input id="sourceInput" type="text" placeholder="rtsp://... 或 D:/video.mp4 或 0">
+        <div class="row gap">
+          <button id="startBtn" class="btn primary">▶ 启动</button>
+          <button id="stopBtn" class="btn danger" disabled>■ 停止</button>
+          <button id="demoBtn" class="btn ghost">演示模式</button>
+        </div>
+        <div class="row gap top-space">
+          <button id="resetBtn" class="btn ghost small">重置编号与里程</button>
+          <button id="exportBtn" class="btn ghost small">导出 CSV</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- calibration -->
+    <section class="card">
+      <div class="card-head">
+        <h2>鱼缸标定</h2>
+        <span id="calStatus" class="tag warn">未标定</span>
+      </div>
+      <div class="card-body">
+        <p class="desc">输入实际尺寸，并在画面上点选四个角点，系统即可把像素位移换算为真实游动距离（厘米）。</p>
+        <div class="row two">
+          <div>
+            <label>平面宽度 (cm)</label>
+            <input id="tankWidth" type="number" min="1" step="0.1" value="60">
+          </div>
+          <div>
+            <label>平面高度 (cm)</label>
+            <input id="tankHeight" type="number" min="1" step="0.1" value="40">
+          </div>
+        </div>
+        <div class="row gap top-space">
+          <button id="calStartBtn" class="btn primary small">开始标定</button>
+          <button id="calApplyBtn" class="btn success small" disabled>应用标定</button>
+          <button id="calCancelBtn" class="btn ghost small" disabled>取消</button>
+          <button id="calClearBtn" class="btn ghost small">清除</button>
+        </div>
+        <div id="calPointInfo" class="point-info">尚未选取角点</div>
+      </div>
+    </section>
+
+    <!-- detection params -->
+    <section class="card">
+      <div class="card-head"><h2>检测参数</h2></div>
+      <div class="card-body">
+        <label>置信度阈值 <span id="confValue" class="mono">0.25</span></label>
+        <input id="confSlider" type="range" min="0.05" max="0.9" step="0.05" value="0.25">
+        <div class="row two">
+          <div>
+            <label>模型路径</label>
+            <input id="modelPath" type="text" value="models/fish_yolov8n.pt">
+          </div>
+          <div class="align-end">
+            <button id="modelReloadBtn" class="btn ghost small">重新加载模型</button>
+          </div>
+        </div>
+        <div id="modelInfo" class="model-info">加载中…</div>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<!-- ------------------------------- fish stats -------------------------------- -->
+<section class="stats-card">
+  <div class="card-head">
+    <h2>识别结果与游动里程</h2>
+    <div class="summary" id="summary">
+      <span>在线 <b id="sumActive">0</b></span>
+      <span>累计识别 <b id="sumTotal">0</b> 尾</span>
+      <span>总里程 <b id="sumDistance">0.00</b> m</span>
+      <span>平均速度 <b id="sumSpeed">0.0</b> cm/s</span>
+      <span>自动重启 <b id="sumResets">0</b> 次</span>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table id="fishTable">
+      <thead>
+        <tr><th>编号</th><th>类别</th><th>状态</th><th>累计游动距离</th><th>瞬时速度</th><th>画面坐标</th><th>实际坐标 (cm)</th></tr>
+      </thead>
+      <tbody>
+        <tr class="empty"><td colspan="7">启动视频源后，识别到的鱼将显示在这里</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <span>FishTrack v1.0 · YOLO + ByteTrack + 透视标定</span>
+  <span id="logLine">就绪</span>
+</footer>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

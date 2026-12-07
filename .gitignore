@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Large binaries (download via tools/download_model.py)
+models/*.pt
+models/*.part
+
+# Test artifacts
+tests/data/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# WorkBuddy local data
+.workbuddy/
+
+# IDE
+.idea/
+.vscode/
