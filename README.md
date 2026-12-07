@@ -120,31 +120,6 @@ fishgo/
 | POST | `/api/model/reload` | 换模型 `{path}` |
 | GET | `/api/export` | 导出里程 CSV |
 
-## 8. GitHub 自动同步
-
-本地仓库已使用 `1444745563@qq.com` 作为提交邮箱初始化，并安装了 `post-commit` 钩子：**每次本地提交后自动推送到 origin**。
-
-首次需要配置远程仓库（只需一次）：
-
-```bash
-# 方式一：使用同步脚本
-python tools/git_sync.py "init" --remote https://github.com/<用户名>/fishgo.git
-
-# 方式二：直接 git
-git remote add origin https://github.com/<用户名>/fishgo.git
-```
-
-之后每次修改代码，直接提交即可自动推送：
-
-```bash
-python tools/git_sync.py " descriptive message"
-# 或
-git add -A && git commit -m "update"
-```
-
-推送失败不会阻断提交，原因记录在 `.git/fishtrack-sync.log`。
-
-> 认证由 WorkBuddy 的 GitHub 连接器 / Git 凭证管理器提供。
 
 ## 9. 模型来源与许可
 
