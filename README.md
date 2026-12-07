@@ -120,6 +120,32 @@ fishgo/
 | POST | `/api/model/reload` | 换模型 `{path}` |
 | GET | `/api/export` | 导出里程 CSV |
 
-## 8. 模型来源与许可
+## 8. GitHub 自动同步
+
+本地仓库已使用 `1444745563@qq.com` 作为提交邮箱初始化，并安装了 `post-commit` 钩子：**每次本地提交后自动推送到 origin**。
+
+首次需要配置远程仓库（只需一次）：
+
+```bash
+# 方式一：使用同步脚本
+python tools/git_sync.py "init" --remote https://github.com/<用户名>/fishgo.git
+
+# 方式二：直接 git
+git remote add origin https://github.com/<用户名>/fishgo.git
+```
+
+之后每次修改代码，直接提交即可自动推送：
+
+```bash
+python tools/git_sync.py " descriptive message"
+# 或
+git add -A && git commit -m "update"
+```
+
+推送失败不会阻断提交，原因记录在 `.git/fishtrack-sync.log`。
+
+> 认证由 WorkBuddy 的 GitHub 连接器 / Git 凭证管理器提供。
+
+## 9. 模型来源与许可
 
 默认权重来自 Hugging Face `dronefreak/brackish-yolov8n`（Brackish Underwater 数据集，含 `fish`、`small_fish` 等类别，**AGPL-3.0**）。商业使用前请核对上游许可。可自由替换为自有或第三方 YOLO 权重（`.pt`），只需类别名中包含 `fish` 即可自动识别；否则可在 `config.py` 中修改 `FISH_CLASSES`，或设置 `FISH_FALLBACK_ALL=1` 检测全部类别。
